@@ -35,18 +35,20 @@ edges2 <- edges %>%
   mutate(a = pmin(i, j), b = pmax(i, j), ts = as.numeric(timestamp)) %>%
   distinct(a, b, timestamp)
 
-
+# old color: #4a234a
 edges2$hour = edges2$timestamp/3600
-
 ggplot(edges2, aes(x = hour)) +
-  geom_histogram(bins = 672, fill = "#4a235a", color = "#4a235a") +
+  geom_histogram(bins = 672, fill = "#a97dba", color = "#a97dba") +
   scale_x_continuous(
     breaks = seq(0, 672, by = 24),
     labels = function(x) x / 24,
     limits = c(0,672)
   ) +
   labs(x = "Day", y = "Number of contacts") +
-  theme_minimal()
+  theme_minimal() + 
+  theme(axis.title=element_text(size=14,face="bold"),
+        axis.text = element_text(size = 10))
+
 
 contacts_day4 <- contacts_day3 %>%
   filter(duration < 30000)
@@ -57,7 +59,7 @@ p <- ggplot(contacts_day4, aes(x = duration)) +
     breaks = seq(0, 30000, by = 3000),
     labels = function(x) x/60
   ) +
-  geom_histogram(bins = 30, fill = "#4a235a", color = "#4a235a") +
+  geom_histogram(bins = 30, fill = "#94", color = "#4a235a") +
   labs(x = "Duration(minutes)", y = "Number of Contacts") + 
   theme_minimal()
 p
@@ -65,9 +67,11 @@ p
 bins <- ggplot_build(p)$data[[1]]
 
 ggplot(contacts_day4, aes(x = log10(duration/60))) +
-  geom_histogram(bins = 30, fill = "#4a235a", color = "#4a235a") +
-  labs(x = "Log(base 10) of Duration", y = "Number of Contacts") + 
-  theme_minimal()
+  geom_histogram(bins = 30, fill = "#a97dba", color = "#a97dba") +
+  labs(x = "Log (base 10) of Contact Duration (minutes)", y = "Number of Contacts") + 
+  theme_minimal() + 
+  theme(axis.title=element_text(size=14,face="bold"),
+        axis.text = element_text(size = 10))
 
 
 mean(contacts_day3$duration/60)

@@ -24,6 +24,23 @@ edges <- edges %>%
 range(edges$rssi)
 range(edges$timestamp)
 
+res <- 300
+contacts <- edges %>%
+  filter(i != j) %>%
+  mutate(a = pmin(i, j), b = pmax(i, j), ts = as.numeric(timestamp)) %>%
+  distinct(a, b, ts) %>%
+  arrange(a, b, ts) %>%
+  group_by(a, b) %>%
+  mutate(new_contact = is.na(lag(ts)) | (ts - lag(ts)) > res,
+         contact_id  = cumsum(new_contact)) %>%
+  group_by(a, b, contact_id) %>%
+  summarise(time_start = min(ts), time_end = max(ts) + res, .groups = "drop") %>%
+  mutate(duration = time_end - time_start) %>%
+  arrange(a, b, time_start) %>%
+  group_by(a, b) %>%
+  mutate(inter_duration = lead(time_start) - time_end) %>%
+  ungroup()
+
 
 contacts_day <- edges %>%
   filter(i != j) %>%
@@ -98,7 +115,7 @@ large_contact_mat <- contacts_weight_sym2 %>%
   pivot_wider(names_from = "b",
               names_prefix = "j_",
               values_from = count)
-write.csv(large_contact_mat, "C:/Users/blake/Documents/Fall 2026/BurnHubs2026/copenhagen_contact_mat.csv", row.names = TRUE)
+write.csv(large_contact_mat, "C:/Users/blake/Documents/Fall 2026/BurnHubs2026/copenhagen_contact_mat_day.csv", row.names = TRUE)
 
 # who are the superspreaders?
 large_contact_mat$contact_min <- rowSums(large_contact_mat[,3:682])
@@ -110,4 +127,90 @@ contact_mins <- large_contact_mat %>%
   ungroup()
 
 
-write_csv(contact_mins, "C:/Users/blake/Documents/Fall 2026/BurnHubs2026/contact_mins.csv")
+write_csv(contact_mins, "C:/Users/blake/Documents/Fall 2026/BurnHubs2026/Data/contact_mins.csv")
+
+
+## Making a contact matrix with a time-step of one hour
+edges_hour <- contacts %>%
+  mutate(step_first = floor((time_start) / 3600) + 1,
+         step_last  = floor((time_end - 1) / 3600) + 1,    
+         n_steps    = step_last - step_first + 1) %>%
+  uncount(n_steps, .id = "k")   %>%               
+  mutate(step       = step_first + k - 1,
+         step_begin = (step - 1) * 3600,
+         step_stop  = step_begin + 3600,
+         duration   = pmin(time_end, step_stop) - pmax(time_start, step_begin)) %>%
+  group_by(step, a, b) %>%
+  summarise(count = sum(duration)) %>%
+  ungroup() %>%
+  filter(count > 300) %>%
+  mutate(count = count/60)
+
+# make contacts symmetric:
+edges_hour_sym <- bind_rows(
+  edges_hour,
+  edges_hour %>% rename(a = b, b = a)    # swap the two columns
+)
+edges_hour_sym$step <- as.integer(edges_hour_sym$step)
+
+# grid with all possible i, j pairs on all possible days
+ids  <- sort(unique(c(edges_hour_sym$a)))
+hour_steps <- 1:672
+grid_hour <- CJ(a = ids, b = ids, step = hour_steps)
+
+# now we join the grid up with the count data
+# this step can be edited to produce an unweighted graph instead of weighted graph
+edges_hour_sym2 <- left_join(grid_hour, edges_hour_sym, by = c("a", "b", "step")) %>%
+  mutate(count = replace_na(count, 0))
+
+
+# expand this into a matrix. Each entry represents the number of contacts
+# that a pair (i,j) had during that day. 
+large_contact_mat2 <- edges_hour_sym2 %>%
+  pivot_wider(names_from = "b",
+              names_prefix = "j_",
+              values_from = count)
+write.csv(large_contact_mat2, "C:/Users/blake/Documents/Fall 2026/BurnHubs2026/Data/copenhagen_contact_mat_hour.csv", row.names = TRUE)
+
+
+## Ok, now we aggregate over 6 hour periods
+edges_6hour <- contacts %>%
+  mutate(step_first = floor((time_start) / (6*3600)) + 1,
+         step_last  = floor((time_end - 1) / (6*3600)) + 1,    
+         n_steps    = step_last - step_first + 1) %>%
+  uncount(n_steps, .id = "k")   %>%               
+  mutate(step       = step_first + k - 1,
+         step_begin = (step - 1) * 6*3600,
+         step_stop  = step_begin + 6*3600,
+         duration   = pmin(time_end, step_stop) - pmax(time_start, step_begin)) %>%
+  group_by(step, a, b) %>%
+  summarise(count = sum(duration)) %>%
+  ungroup() %>%
+  filter(count > 300) %>%
+  mutate(count = count/60)
+
+# make contacts symmetric:
+edges_6hour_sym <- bind_rows(
+  edges_6hour,
+  edges_6hour %>% rename(a = b, b = a)    # swap the two columns
+)
+edges_6hour_sym$step <- as.integer(edges_6hour_sym$step)
+
+# grid with all possible i, j pairs on all possible days
+ids  <- sort(unique(c(edges_6hour_sym$a)))
+hour_steps2 <- 1:112
+grid_hour2 <- CJ(a = ids, b = ids, step = hour_steps2)
+
+# now we join the grid up with the count data
+# this step can be edited to produce an unweighted graph instead of weighted graph
+edges_6hour_sym2 <- left_join(grid_hour2, edges_6hour_sym, by = c("a", "b", "step")) %>%
+  mutate(count = replace_na(count, 0))
+
+
+# expand this into a matrix. Each entry represents the number of contacts
+# that a pair (i,j) had during that day. 
+large_contact_mat3 <- edges_6hour_sym2 %>%
+  pivot_wider(names_from = "b",
+              names_prefix = "j_",
+              values_from = count)
+write.csv(large_contact_mat3, "C:/Users/blake/Documents/Fall 2026/BurnHubs2026/Data/copenhagen_contact_mat_sixhour.csv", row.names = TRUE)

@@ -163,14 +163,15 @@ mean_r_by_step$r_bar <- (mean_r_by_step$r_bar_temp - mean_r_by_step$r_bar_dynam)
 
 
 ggplot(mean_r_by_step, aes(x = r_bar)) +
-  geom_density(fill = "purple", colour = "purple4", alpha = 0.5, linewidth = 0.8) +
+  geom_density(fill = "#a97bda", colour = "purple4", alpha = 0.5, linewidth = 0.8) +
   geom_vline(aes(xintercept = median(r_bar, na.rm = TRUE)),
              linetype = "dashed", linewidth = 0.8) +
   xlim(0,1) +
   labs(x = expression(bar(r)),
        y = "Density") +
   theme_minimal(base_size = 14) +
-  theme(axis.text = element_text(size = 18),
+  theme(axis.text = element_text(size = 16),
+        axis.title.x =element_text(size=20,face="bold"),
         axis.text.y = element_blank())
 
     

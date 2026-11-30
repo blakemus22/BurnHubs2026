@@ -172,6 +172,10 @@ ggplot(prop_df) +
        x = "Proportion of Nodes",
        y = "Proportion of Steps") +
   scale_color_manual(name = "",
-                     values = c("Copenhagen Network" = "purple", "Static Network Reference" = "grey")) +
+                     values = c("Copenhagen Network" = "#a97dba", "Static Network Reference" = "darkgrey")) +
   theme_minimal(base_size = 14) + 
-  theme(aspect.ratio = 1)
+  theme(aspect.ratio = 1, 
+        axis.title=element_text(size=14,face="bold"),
+        axis.text = element_text(size = 10),
+        legend.position = "inside",
+        legend.position.inside = c(0.7,0.8))
