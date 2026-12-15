@@ -11,16 +11,15 @@ from scipy.stats import gaussian_kde
 
 # FILENAME = Path(__file__).resolve().parent / "copenhagen_contact_mat.csv"
 FILENAME = "C:/Users/blake/Documents/Fall 2026/BurnHubs2026/Data/copenhagen_contact_mat.csv"
-p = 4 # parameter fed into probability of transmission function
+hour_infx_prob = 0.01
+lamb = -np.log(1-hour_infx_prob)
 GAMMA = 0.2
 INITIAL_INFECTED = 3
-print("Probability of infection after a day of contact:", 1-np.exp(-p))
-print("Probability of infection after 8 hours of contact:", 1 - np.exp(-p/3))
-print("Probability of infection after an hour of contact:", 1- np.exp(-p/24))
+print("Probability of infection after a day of contact:", 1-np.exp(-lamb*24))
+print("Probability of infection after 8 hours of contact:", 1 - np.exp(-lamb*8))
+print("Probability of infection after an hour of contact:", 1- np.exp(-lamb))
 NUM_SIMS = 100
 
-all_histories = []
-total_infected = []
 
 def load_contact_network(filename):
 
@@ -30,22 +29,26 @@ def load_contact_network(filename):
     days = np.sort(df["day"].unique())
 
     contact_cols = [f"j_{i}" for i in person_ids]
-
     N = len(person_ids)
-    contacts = np.zeros((len(days), N, N), dtype=float)
 
+    assert set(contact_cols) == {c for c in df.columns if c.startswith("j_")}
+    assert (df.groupby("day")["a"].nunique() == N).all()
+    assert not df.duplicated(["a", "day"]).any()
+    
+    contacts = np.zeros((len(days), N, N), dtype=float)
+    
     for k, day in enumerate(days):
         daily = (df.loc[df["day"] == day].set_index("a").reindex(person_ids))
 
         C = np.nan_to_num(daily[contact_cols].to_numpy(dtype=float))
-        contacts[k] = C / 1440
+        contacts[k] = C / 24
 
         np.fill_diagonal(contacts[k], 0) # No self loops
-
+    
     return contacts
 
 
-def outbreak_sim(contacts, p, gamma, initial_infected, rng=None):
+def outbreak_sim(contacts, hour_infx_rate, gamma, initial_infected, rng=None):
     rng = rng or np.random.default_rng()
     D, N, _ = contacts.shape
 
@@ -71,7 +74,7 @@ def outbreak_sim(contacts, p, gamma, initial_infected, rng=None):
         susceptible = (state == 0)
         n_inf = np.count_nonzero(infected)
 
-        beta = 1 - np.exp(-p * C[:, infected].sum(axis=1))
+        beta = 1 - np.exp(-hour_infx_rate * C[:, infected].sum(axis=1))
         new_infections = susceptible & (rng.random(N) < beta)
         n_new = np.count_nonzero(new_infections)
 
@@ -94,9 +97,11 @@ contacts = load_contact_network(FILENAME)
 
 contacts = contacts[1:]
 
+all_histories = []
+total_infected = []
 
 for sim in range(NUM_SIMS):
-    history, epidemic_size, r_eff = outbreak_sim(contacts, p, GAMMA, INITIAL_INFECTED)
+    history, epidemic_size, r_eff = outbreak_sim(contacts, lamb, GAMMA, INITIAL_INFECTED)
     history["R_eff"] = r_eff
     total_infected.append(epidemic_size)
     all_histories.append(history)
@@ -141,6 +146,3 @@ plt.legend()
 plt.grid(axis="y", alpha=0.3)
 plt.show()
 
-
-print(f"Final epidemic size: {epidemic_size} out of {contacts.shape[1]} individuals")
-print(f"R_eff: {r_eff.tolist()}")
