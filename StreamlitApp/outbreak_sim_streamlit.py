@@ -145,7 +145,7 @@ total_infected, r_effs, infx_ts = run_simulations(contacts, lamb, gamma, int(n_i
 # find the ideal day to stop at:
 infx_test = infx_ts[:, 28:]
 active_days = np.nonzero(infx_test.mean(axis=0) >= 0.5)[0]
-stop_idx = min(max_days, active_days.max() + 28 + 1 + 5)  # +5 days of tail
+stop_idx = min(max_days, active_days.max() + 28 + 1 + 3)  if active_days.size else 1 
 
 r_effs = r_effs[:, :stop_idx]
 infx_ts = infx_ts[:, :stop_idx]
