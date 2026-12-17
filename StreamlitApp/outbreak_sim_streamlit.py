@@ -11,7 +11,7 @@ from pathlib import Path
 FILENAME = Path(__file__).resolve().parent / "copenhagen_contact_mat.csv"
 conv = 1 / 60   # converts a raw matrix in minutes to an entry in hours
 NUM_SIMS = 100
-max_days = 100
+max_days = 200
 
 st.set_page_config(page_title="Outbreak Simulator", layout="wide")
 
@@ -214,7 +214,9 @@ with left:
     )
 
 st.info("To simulate this epidemic, we use a stochastic SIR model. Each node is placed in either S (susceptible), I (infected), or R (recovered) "
-        "based on the contacts it experienced. Code and a final report can be viewed at the Github link below. More info on the dataset used can also be found below")
+        "based on the contacts it experienced. The contact matrix is cycled to allow for epidemics that last longer than 28 days."
+        "The maximum number of days is set to 100, but most combinations of parameters create an outbreak that dies well before 100 days."
+        "Code and a final report can be viewed at the Github link below. More info on the dataset used can also be found below")
 col1, col2 = st.columns(2)
 col1.link_button("GitHub Repo", "https://github.com/blakemus22/BurnHubs2026", use_container_width=True)
 col2.link_button("Dataset", "https://www.nature.com/articles/s41597-019-0325-x", use_container_width=True)
