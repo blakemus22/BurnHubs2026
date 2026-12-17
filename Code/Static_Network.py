@@ -14,6 +14,10 @@ chosen_day = 1
 NUM_SIMS = 100
 
 all_histories = []
+weekend_histories = []
+weekday_histories = []
+weekend_infected = []
+weekday_infected= []
 total_infected = []
 
 def load_contact_network(filename):
@@ -86,7 +90,7 @@ def outbreak_sim_static(contacts,p,gamma,initial_infected,chosen_day):
         n_new = np.count_nonzero(new_infections)
 
         if n_new > 0:
-            recovery_time[new_infections] = (day + 1 + rng.exponential(scale=1/gamma, size=n_new))
+            recovery_time[new_infections] = (day + 1 + 1/gamma)
 
     history = pd.DataFrame(records)
 
@@ -97,7 +101,8 @@ contacts = load_contact_network(FILENAME)
 
 contacts = contacts[1:]
 
-fig, axes = plt.subplots(4, 7, figsize=(20, 24))
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+bins = np.linspace(0, 450, 31)
 axes = axes.flatten()
 
 for day in range(28):
@@ -105,20 +110,35 @@ for day in range(28):
     total_infected = []
 
     for sim in range(NUM_SIMS):
-        history = outbreak_sim_static(contacts, p, GAMMA, INITIAL_INFECTED,day)
+
+        history = outbreak_sim_static(
+            contacts, p, GAMMA, INITIAL_INFECTED, day
+        )
+
         infected = history["I"].iloc[-1] + history["R"].iloc[-1]
 
         total_infected.append(infected)
-        all_histories.append(history)
 
-    total_infected = np.array(total_infected)
+        if (day % 7 == 0) or (day % 7 == 6):
+            weekend_infected.append(infected)
+            weekend_histories.append(history)
+        else:
+            weekday_infected.append(infected)
+            weekday_histories.append(history)
 
-    ax = axes[day]
+axes[0].hist(weekend_infected, bins=bins, edgecolor="black")
+axes[0].set_title("Weekend")
+axes[0].set_xlabel("Total Infected")
+axes[0].set_ylabel("Frequency")
 
-    ax.hist(total_infected, bins=30, edgecolor="black")
+axes[1].hist(weekday_infected, bins=bins, edgecolor="black")
+axes[1].set_title("Weekday")
+axes[1].set_xlabel("Total Infected")
+axes[1].set_ylabel("Frequency")
 
-    ax.set_xlabel("Total Infected")
-    ax.set_ylabel("Frequency")
+for ax in axes:
+    ax.set_xlim(0, 500)
+    ax.set_ylim(0,600)
     ax.grid(axis="y", alpha=0.3)
 
 plt.tight_layout()

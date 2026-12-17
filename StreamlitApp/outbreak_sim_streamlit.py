@@ -212,3 +212,9 @@ with left:
         f"- Median peak day of the epidemic: Day {median_peak_day:.1f} ({median_peak_infx} infected individuals) \n"
         f"- Epidemic has died (average of <0.5 infected individuals) by day {last_day}"
     )
+
+st.info("To simulate this epidemic, we use a stochastic SIR model. Each node is placed in either S (susceptible), I (infected), or R (recovered) "
+        "based on the contacts it experienced. Code and a final report can be viewed at the Github link below. More info on the dataset used can also be found below")
+col1, col2 = st.columns(2)
+col1.link_button("GitHub Repo", "https://github.com/blakemus22/BurnHubs2026", use_container_width=True)
+col2.link_button("Dataset", "https://www.nature.com/articles/s41597-019-0325-x", use_container_width=True)

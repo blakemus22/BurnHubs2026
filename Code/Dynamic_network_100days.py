@@ -5,7 +5,8 @@ from pathlib import Path
 
 #INPUTS
 
-FILENAME = Path(__file__).resolve().parent.parent / "Data" / "copenhagen_contact_mat_old.csv"
+FILENAME = Path(__file__).resolve().parent.parent / "Data" / "copenhagen_contact_mat.csv"
+FILENAME = "C:/Users/blake/Documents/Fall 2026/BurnHubs2026/Data/copenhagen_contact_mat.csv"
 p = 1 # Probability of transmission: Beta = p*C
 GAMMA = 0.2
 INITIAL_INFECTED = 5
@@ -127,7 +128,7 @@ plt.hist(total_infected, bins=30, density=True, alpha=0.7, color="darkviolet", e
 plt.xlabel("Total Infected", fontsize=18)
 plt.ylabel("Density", fontsize=18)
 plt.ylim(0,0.05)
-plt.xlim(0,500)
+plt.xlim(0,680)
 plt.axvline(np.mean(total_infected), color = 'red', linestyle = "--", linewidth = 2)
 plt.grid(axis="y", alpha=0.3)
 plt.tight_layout(rect=[0,0.05,1,1])
